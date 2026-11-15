@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Page not found | Nearline</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237B68EE'/%3E%3Cpath d='M6 16h20' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center;
+      color: #24223E; background: radial-gradient(600px 320px at 15% 0, rgba(92,200,255,.25), transparent 70%), radial-gradient(600px 320px at 90% 100%, rgba(255,138,216,.25), transparent 70%), #fff;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    .code { margin: 0; font-size: clamp(96px, 24vw, 200px); font-weight: 800; line-height: 1; letter-spacing: -0.06em;
+      background: linear-gradient(90deg, #4471FA, #BA12EF, #DF0AEB); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h1 { margin: 8px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+    p { margin: 12px 0 28px; font-size: 18px; font-weight: 500; color: #6E6C8A; }
+    a { display: inline-flex; align-items: center; height: 52px; padding: 0 28px; color: #fff; font-weight: 800; text-decoration: none;
+      background: linear-gradient(90deg, #5395FA, #DF0AEB); border-radius: 14px; box-shadow: 0 12px 28px rgba(123,104,238,.38); }
+    @media (prefers-color-scheme: dark) { body { color: #ECEBFF; background: #0B1020; } p { color: #A3A6C8; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="code">404</div>
+    <h1>This line doesn't lead anywhere</h1>
+    <p>The page you were looking for doesn't exist, or it moved.</p>
+    <a id="home" href="/">Back to Nearline</a>
+  </main>
+  <script>
+    // On GitHub Pages the site lives under /repo-name/, so point home there.
+    var onPages = location.hostname.endsWith('github.io');
+    document.getElementById('home').href = onPages ? '/' + location.pathname.split('/')[1] + '/' : '/';
+  </script>
+</body>
+</html>
