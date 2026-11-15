@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wissamn19.github.io/Nearline/"><b>Live demo</b></a> ·
+  <a href="https://YOUR-USERNAME.github.io/nearline/"><b>Live demo</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
@@ -62,14 +62,18 @@ You can get in and back to what you were doing in a few seconds, without touchin
 
 ## Demo
 
+**Try it:** [YOUR-USERNAME.github.io/nearline](https://YOUR-USERNAME.github.io/nearline/)
 
+<!-- Add a short screen recording here, for example:
+![Nearline in action](docs/demo.gif)
+-->
 
 ## Quick start
 
 Nearline has no dependencies and no build step.
 
 ```bash
-git clone https://github.com/wissamn19/nearline.git
+git clone https://github.com/YOUR-USERNAME/nearline.git
 cd nearline
 ```
 
@@ -134,16 +138,25 @@ Every entry is stored as a small object:
 
 ```
 nearline/
-├── index.html      Landing page with a live demo of the sorting
-├── app.html        The app: capture bar, roadmap, reminders
-├── style.css       Design tokens and styles for the landing page and the app
-├── script.js       App logic: sorting, rendering, storage, reminders, export
-├── landing.js      Live "try it" demo on the landing page
-├── classifier.js   Featurizer and prediction, matching the Python one
-├── model.js        The trained model: 2048 weights and an intercept
-├── ml/             Training data, featurizer, training and export scripts
+├── index.html           Landing page with a live demo of the sorting
+├── app.html             The app: capture bar, roadmap, reminders
+├── 404.html             Page not found
+├── style.css            Design tokens and styles for the landing page and the app
+├── script.js            App logic: sorting, rendering, storage, reminders, export
+├── landing.js           Live "try it" demo on the landing page
+├── classifier.js        Featurizer and prediction, matching the Python one
+├── model.js             The trained model: 2048 weights and an intercept
+├── test.html            Browser tests: JavaScript must match Python
+├── favicon.svg, favicon.ico, apple-touch-icon.png
+├── ml/
+│   ├── data/captures.csv   Labeled examples
+│   ├── featurize.py        Text to 2048 numbers
+│   ├── train.py            Cross-validated evaluation
+│   ├── export_model.py     Fits the final model, writes model.js and golden.js
+│   └── test_featurize.py   Python tests
 ├── docs/
-│   └── cover.png
+│   ├── cover.png
+│   └── social.png
 ├── LICENSE
 └── README.md
 ```
@@ -153,6 +166,15 @@ nearline/
 HTML, CSS (custom properties, grid, `color-mix`), and plain JavaScript. It uses SVG paths, the Web Animations API, `localStorage`, and the Notification API. There are no frameworks, libraries or build tools.
 
 It targets current versions of Chrome, Edge, Firefox and Safari.
+
+### Tests
+
+The model runs in two languages, so a silent mismatch would give wrong answers with no error. Two test suites guard against it:
+
+- **Python:** `cd ml && python test_featurize.py` (or `pytest`) checks the hash, the featurizer and the model file.
+- **JavaScript:** open `test.html` in a browser. It checks the same values, then compares the model's output for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces) with the answers Python wrote into `ml/golden.js`.
+
+`export_model.py` regenerates `golden.js` every time you retrain, so the check always matches the current model. After retraining, run both suites.
 
 ## Privacy
 
