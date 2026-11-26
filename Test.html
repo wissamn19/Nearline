@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Nearline classifier tests</title>
+  <style>
+    body { max-width: 760px; margin: 40px auto; padding: 0 20px; font: 16px/1.5 system-ui, sans-serif; color: #24223E; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    #summary { margin: 0 0 20px; padding: 10px 14px; border-radius: 10px; font-weight: 700; }
+    .ok { color: #0A7A52; background: #E3F8EE; }
+    .bad { color: #B3123B; background: #FFE4EA; }
+    ul { padding: 0; list-style: none; }
+    li { display: flex; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #E9EBF0; }
+    li small { display: block; color: #6E6C8A; }
+    .mark { flex: none; width: 1.2em; font-weight: 800; }
+    li.pass .mark { color: #12B886; }
+    li.fail .mark { color: #FF4D6D; }
+    @media (prefers-color-scheme: dark) { body { color: #ECEBFF; background: #0B1020; } li { border-color: #2A3562; } }
+  </style>
+</head>
+<body>
+  <h1>Nearline classifier tests</h1>
+  <p>Checks that the JavaScript model gives the same numbers as Python.</p>
+  <div id="summary"></div>
+  <ul id="results"></ul>
+
+  <script src="model.js"></script>
+  <script src="classifier.js"></script>
+  <script src="ml/golden.js"></script>
+  <script>
+    const results = [];
+    function check(name, ok, detail) { results.push({ name: name, ok: !!ok, detail: detail || '' }); }
+    function attempt(name, fn) {
+      try { fn(); } catch (err) { check(name, false, String(err)); }
+    }
+
+    const bytes = function (s) { return new TextEncoder().encode(s); };
+    const sum = function (v) { return v.reduce(function (a, b) { return a + b; }, 0); };
+    const checksum = function (v) { return v.reduce(function (s, c, i) { return s + i * c; }, 0); };
+    const same = function (a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); };
+
+    attempt('fnv1a known values', function () {
+      check('fnv1a("") is 0x811C9DC5', fnv1a(bytes('')) === 0x811C9DC5);
+      check('fnv1a("a") is 0xE40C292C', fnv1a(bytes('a')) === 0xE40C292C);
+      check('fnv1a("foobar") is 0xBF9CF968', fnv1a(bytes('foobar')) === 0xBF9CF968);
+    });
+
+    attempt('featurize', function () {
+      const v = featurize('buy milk');
+      check('"buy milk" has 2048 slots and 24 n-grams', v.length === 2048 && sum(v) === 24, 'sum ' + sum(v));
+      check('"buy milk" checksum is 21941', checksum(v) === 21941, 'got ' + checksum(v));
+      check('"call mom" checksum is 28353', checksum(featurize('call mom')) === 28353);
+      check('"caf\u00e9" checksum is 10138 (accents)', checksum(featurize('caf\u00e9')) === 10138);
+      check('extra spaces and capitals are normalized', same(featurize('Buy  Milk '), v));
+      check('empty text gives one n-gram', sum(featurize('')) === 1);
+    });
+
+    attempt('model file', function () {
+      check('model has 2048 weights', NEARLINE_MODEL.coef.length === 2048 && NEARLINE_MODEL.size === 2048,
+        'weights: ' + NEARLINE_MODEL.coef.length);
+    });
+
+    attempt('golden file', function () {
+      GOLDEN.forEach(function (g) {
+        const p = pTask(g.text);
+        check('same probability as Python for ' + JSON.stringify(g.text), Math.abs(p - g.p) < 1e-9,
+          'js ' + p.toFixed(9) + ', python ' + g.p.toFixed(9));
+      });
+    });
+
+    const failed = results.filter(function (r) { return !r.ok; }).length;
+    const summary = document.getElementById('summary');
+    summary.className = failed ? 'bad' : 'ok';
+    summary.textContent = failed ? failed + ' of ' + results.length + ' checks failed' : 'All ' + results.length + ' checks passed';
+
+    const list = document.getElementById('results');
+    results.forEach(function (r) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'pass' : 'fail';
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = r.ok ? '\u2713' : '\u2717';
+      const text = document.createElement('div');
+      text.textContent = r.name;
+      if (r.detail && !r.ok) { const d = document.createElement('small'); d.textContent = r.detail; text.appendChild(d); }
+      li.appendChild(mark); li.appendChild(text); list.appendChild(li);
+    });
+  </script>
+</body>
+</html>
