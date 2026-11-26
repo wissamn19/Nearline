@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://YOUR-USERNAME.github.io/nearline/"><b>Live demo</b></a> ·
+  <a href="https://wissamn19.github.io/nearline/"><b>Live demo</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
@@ -18,6 +18,7 @@
   <img alt="Vanilla JavaScript" src="https://img.shields.io/badge/built%20with-vanilla%20JS-f7df1e">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-2f9e44">
   <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-e8590c">
+  <a href="https://github.com/wissamn19/nearline/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/wissamn19/nearline/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 ---
@@ -62,7 +63,7 @@ You can get in and back to what you were doing in a few seconds, without touchin
 
 ## Demo
 
-**Try it:** [YOUR-USERNAME.github.io/nearline](https://YOUR-USERNAME.github.io/nearline/)
+**Try it:** [wissamn19.github.io/nearline](https://wissamn19.github.io/nearline/)
 
 <!-- Add a short screen recording here, for example:
 ![Nearline in action](docs/demo.gif)
@@ -73,7 +74,7 @@ You can get in and back to what you were doing in a few seconds, without touchin
 Nearline has no dependencies and no build step.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/nearline.git
+git clone https://github.com/wissamn19/nearline.git
 cd nearline
 ```
 
@@ -148,12 +149,18 @@ nearline/
 ├── model.js             The trained model: 2048 weights and an intercept
 ├── test.html            Browser tests: JavaScript must match Python
 ├── favicon.svg, favicon.ico, apple-touch-icon.png
+├── tests/
+│   └── parity.test.mjs  Node tests, run by GitHub on every push
+├── .github/workflows/
+│   └── tests.yml        The automatic test run
 ├── ml/
 │   ├── data/captures.csv   Labeled examples
 │   ├── featurize.py        Text to 2048 numbers
 │   ├── train.py            Cross-validated evaluation
 │   ├── export_model.py     Fits the final model, writes model.js and golden.js
-│   └── test_featurize.py   Python tests
+│   ├── test_featurize.py   Featurizer tests
+│   ├── test_data.py        Training data checks
+│   └── requirements.txt    Python dependencies
 ├── docs/
 │   ├── cover.png
 │   └── social.png
@@ -169,12 +176,17 @@ It targets current versions of Chrome, Edge, Firefox and Safari.
 
 ### Tests
 
-The model runs in two languages, so a silent mismatch would give wrong answers with no error. Two test suites guard against it:
+The model runs in two languages, so a silent mismatch would give wrong answers with no error. Tests guard against it, and GitHub runs them on every push (see the badge at the top).
 
-- **Python:** `cd ml && python test_featurize.py` (or `pytest`) checks the hash, the featurizer and the model file.
-- **JavaScript:** open `test.html` in a browser. It checks the same values, then compares the model's output for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces) with the answers Python wrote into `ml/golden.js`.
+| Where | Run it | What it checks |
+| --- | --- | --- |
+| Python | `cd ml && python -m pytest` | The hash, the featurizer, the exported model, and the training data (labels, duplicates, balance) |
+| Node | `node --test tests/*.test.mjs` | JavaScript against the Python numbers, without a browser |
+| Browser | open `test.html` | The same JavaScript checks, on the live page |
 
-`export_model.py` regenerates `golden.js` every time you retrain, so the check always matches the current model. After retraining, run both suites.
+The comparison uses `ml/golden.js`, which holds Python's answers for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces). `export_model.py` rewrites it every time you retrain, so it always matches the current model. The workflow lives in `.github/workflows/tests.yml`.
+
+Before a retrain, run the Python tests: `test_data.py` rejects duplicate texts, unknown labels, and leftover `!` or `@17:30` markers.
 
 ## Privacy
 
@@ -205,7 +217,7 @@ They are tied to one browser on one device. A different browser, a private windo
 - [ ] Rebuild in React
 - [ ] Desktop app with Tauri: a floating, always-on-top panel, with reminders that work while the app is closed
 
-Ideas and bugs are tracked in [Issues](https://github.com/YOUR-USERNAME/nearline/issues).
+Ideas and bugs are tracked in [Issues](https://github.com/wissamn19/nearline/issues).
 
 ## Contributing
 
