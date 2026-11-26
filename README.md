@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wissamn19.github.io/nearline/"><b>Live demo</b></a> ·
+  <a href="https://wissamn19.github.io/Nearline/"><b>Live demo</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
@@ -18,7 +18,7 @@
   <img alt="Vanilla JavaScript" src="https://img.shields.io/badge/built%20with-vanilla%20JS-f7df1e">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-2f9e44">
   <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-e8590c">
-  <a href="https://github.com/wissamn19/nearline/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/wissamn19/nearline/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://github.com/wissamn19/Nearline/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/wissamn19/Nearline/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 ---
@@ -63,7 +63,7 @@ You can get in and back to what you were doing in a few seconds, without touchin
 
 ## Demo
 
-**Try it:** [wissamn19.github.io/nearline](https://wissamn19.github.io/nearline/)
+**Try it:** [wissamn19.github.io/Nearline](https://wissamn19.github.io/Nearline/)
 
 <!-- Add a short screen recording here, for example:
 ![Nearline in action](docs/demo.gif)
@@ -74,8 +74,8 @@ You can get in and back to what you were doing in a few seconds, without touchin
 Nearline has no dependencies and no build step.
 
 ```bash
-git clone https://github.com/wissamn19/nearline.git
-cd nearline
+git clone https://github.com/wissamn19/Nearline.git
+cd Nearline
 ```
 
 Then open `index.html` (the landing page) in your browser, or go straight to `app.html` for the app. If you use VS Code, the **Live Server** extension gives you auto-reload while you edit.
@@ -217,7 +217,7 @@ They are tied to one browser on one device. A different browser, a private windo
 - [ ] Rebuild in React
 - [ ] Desktop app with Tauri: a floating, always-on-top panel, with reminders that work while the app is closed
 
-Ideas and bugs are tracked in [Issues](https://github.com/wissamn19/nearline/issues).
+Ideas and bugs are tracked in [Issues](https://github.com/wissamn19/Nearline/issues).
 
 ## Contributing
 
