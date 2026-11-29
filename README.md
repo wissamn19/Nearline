@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Type anything. Nearline files it.</b><br>
+  <b>Type anything. Nearline files it</b><br>
   A quick-capture app that sorts what you type into tasks, notes and links, and reminds you when something is due.
 </p>
 
