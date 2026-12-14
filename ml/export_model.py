@@ -34,7 +34,7 @@ def p_task(text):
     return 1 / (1 + np.exp(-z))
 
 
-# Golden file: the Python answers for tricky inputs. test.html checks that JavaScript gives the
+# Golden file: the Python answers for tricky inputs. Test.html checks that JavaScript gives the
 # same numbers, so a retrain or a code change can never make the two drift apart silently.
 GOLDEN_TEXTS = [
     "buy milk", "recipe from grandma", "call mom", "idea for the landing page",

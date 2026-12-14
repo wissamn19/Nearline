@@ -1,7 +1,7 @@
 """Tests for the featurizer and the exported model.
 
 Run from the ml folder:   python test_featurize.py     (or:  pytest)
-The same numbers are checked in JavaScript by test.html in the repo root.
+The same numbers are checked in JavaScript by Test.html in the repo root.
 """
 import json
 from pathlib import Path

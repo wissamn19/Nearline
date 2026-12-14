@@ -1,4 +1,4 @@
-// Runs the same checks as test.html, without a browser, so GitHub can run them on every push.
+// Runs the same checks as Test.html, without a browser, so GitHub can run them on every push.
 // Run locally from the repo root:  node --test tests/*.test.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -7,10 +7,17 @@ import assert from 'node:assert/strict';
 
 // Load the same scripts the page loads, in the same order.
 const ctx = vm.createContext({ TextEncoder, console });
-for (const file of ['model.js', 'classifier.js', 'ml/golden.js']) {
+for (const file of ['ml/model.js', 'classifier.js', 'ml/golden.js']) {
   vm.runInContext(readFileSync(file, 'utf8'), ctx, { filename: file });
 }
 const run = (code) => vm.runInContext(code, ctx);
+
+test('landing and app pages load the model from ml/', () => {
+  for (const file of ['index.html', 'app.html']) {
+    const html = readFileSync(file, 'utf8');
+    assert.match(html, /<script src="ml\/model\.js"><\/script>/);
+  }
+});
 
 const bytes = (s) => new TextEncoder().encode(s);
 const sum = (v) => v.reduce((a, b) => a + b, 0);

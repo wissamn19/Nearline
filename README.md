@@ -146,14 +146,16 @@ nearline/
 ├── script.js            App logic: sorting, rendering, storage, reminders, export
 ├── landing.js           Live "try it" demo on the landing page
 ├── classifier.js        Featurizer and prediction, matching the Python one
-├── model.js             The trained model: 2048 weights and an intercept
-├── test.html            Browser tests: JavaScript must match Python
+├── Test.html            Browser tests: JavaScript must match Python
 ├── favicon.svg, favicon.ico, apple-touch-icon.png
 ├── tests/
 │   └── parity.test.mjs  Node tests, run by GitHub on every push
 ├── .github/workflows/
 │   └── tests.yml        The automatic test run
 ├── ml/
+│   ├── model.js            The trained model: 2048 weights and an intercept
+│   ├── model.json          The model data
+│   ├── golden.js           Python reference predictions
 │   ├── data/captures.csv   Labeled examples
 │   ├── featurize.py        Text to 2048 numbers
 │   ├── train.py            Cross-validated evaluation
@@ -182,7 +184,7 @@ The model runs in two languages, so a silent mismatch would give wrong answers w
 | --- | --- | --- |
 | Python | `cd ml && python -m pytest` | The hash, the featurizer, the exported model, and the training data (labels, duplicates, balance) |
 | Node | `node --test tests/*.test.mjs` | JavaScript against the Python numbers, without a browser |
-| Browser | open `test.html` | The same JavaScript checks, on the live page |
+| Browser | open `Test.html` | The same JavaScript checks, on the live page |
 
 The comparison uses `ml/golden.js`, which holds Python's answers for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces). `export_model.py` rewrites it every time you retrain, so it always matches the current model. The workflow lives in `.github/workflows/tests.yml`.
 
