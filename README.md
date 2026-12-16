@@ -58,6 +58,7 @@ You can get in and back to what you were doing in a few seconds, without touchin
 - **Click a stop to choose.** Each stop on the road (Task, Note, Link) opens its own input, so you can override the sorting when you want to.
 - **Fix a wrong sort in one click.** Every task and note has a **Move to** menu. Corrections are saved so they can be used to retrain the model.
 - **Reminders.** Add `@17:30` to any entry. At that time a card appears with **Done** and **Snooze 10 min**, plus a system notification if the tab is in the background.
+- **Undo for delete.** A misclick on `×` isn't final: an Undo card brings the entry back in the same place.
 - **Tasks you can finish.** Checkboxes, strikethrough, and a done/total count on the Task stop.
 - **A roadmap, not a list.** A winding road connects the three stops, and every new entry drives along it to its stop.
 - **Private by design.** No account, no server. Everything is saved in your browser, and several tabs stay in sync.
@@ -112,7 +113,7 @@ A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:3
 | Mark a task done | Tick its checkbox |
 | Fix a wrong sort | The **Move to** menu on the card |
 | Download your entries as CSV | Type `/export` in the capture bar, then `Enter` |
-| Delete an entry | The `×` on the card |
+| Delete an entry | The `×` on the card. A card appears for 7 seconds with **Undo** |
 
 ## How it works
 
@@ -154,7 +155,7 @@ Telling a task from a note is the one decision a rule can't make, so a small log
 
 - **Features:** the text is lowercased and cut into pieces of 2, 3 and 4 characters. Each piece is hashed (FNV-1a) into one of 2048 slots, and each slot counts how often it was hit.
 - **Prediction:** a weighted sum of the 2048 counts plus an intercept, passed through a sigmoid, gives the chance that the text is a task.
-- **Cutoff:** 0.4 or more is a task, anything lower is a note. The value is `TASK_CUTOFF` in `script.js` and `CUTOFF` in `landing.js`, chosen from the table that `train.py` prints.
+- **Cutoff:** 0.4 or more is a task, anything lower is a note. The value is `TASK_CUTOFF` in `rules.js`, chosen from the table that `train.py` prints.
 - **Accuracy:** about 72% on task versus note, measured with cross-validation on 124 labeled examples.
 
 To retrain:
@@ -177,13 +178,15 @@ Nearline/
 ├── app.html             The app: capture bar, roadmap, reminders
 ├── 404.html             Page not found
 ├── style.css            Design tokens and styles for the landing page and the app
-├── script.js            App logic: sorting, rendering, storage, reminders, export
+├── script.js            App logic: rendering, storage, reminders, capture
 ├── landing.js           Live "try it" demo on the landing page
 ├── classifier.js        Featurizer and prediction, matching the Python one
+├── rules.js             Shared rules with no page code: sorting, reminder parsing, CSV
 ├── test.html            Browser tests: JavaScript must match Python
 ├── favicon.svg, favicon.ico, apple-touch-icon.png
 ├── tests/
-│   └── parity.test.mjs  Node tests, run by GitHub on every push
+│   ├── parity.test.mjs  JavaScript against Python's numbers
+│   └── rules.test.mjs   Sorting, reminder and CSV rules
 ├── .github/workflows/
 │   └── tests.yml        The automatic test run
 ├── ml/
@@ -218,7 +221,7 @@ The model runs in two languages, so a silent mismatch would give wrong answers w
 | Where | Run it | What it checks |
 | --- | --- | --- |
 | Python | `cd ml && python -m pytest` | The hash, the featurizer, the exported model, and the training data (labels, duplicates, balance) |
-| Node | `node --test tests/*.test.mjs` | JavaScript against the Python numbers, without a browser |
+| Node | `node --test tests/*.test.mjs` | JavaScript against the Python numbers, and the sorting, reminder and CSV rules, without a browser |
 | Browser | open `test.html` | The same JavaScript checks, on the live page |
 
 The comparison uses `ml/golden.js`, which holds Python's answers for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces). `export_model.py` rewrites it every time you retrain, so it always matches the current model. The workflow lives in `.github/workflows/tests.yml`.
