@@ -30,6 +30,7 @@
 - [Quick start](#quick-start)
 - [How to use it](#how-to-use-it)
 - [How it works](#how-it-works)
+- [The model](#the-model)
 - [Privacy](#privacy)
 - [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
@@ -53,11 +54,14 @@ You can get in and back to what you were doing in a few seconds, without touchin
 
 - **One input, no menus.** Press `/` anywhere to jump to the capture bar, type, and press Enter.
 - **Auto-sorting with a live preview.** A small tag in the bar shows where your text will land before you commit it.
+- **A small trained model.** Links are caught by a rule and a leading `!` always makes a note. For everything else, a tiny model that runs in your browser decides between task and note. No server, no API.
 - **Click a stop to choose.** Each stop on the road (Task, Note, Link) opens its own input, so you can override the sorting when you want to.
+- **Fix a wrong sort in one click.** Every task and note has a **Move to** menu. Corrections are saved so they can be used to retrain the model.
 - **Reminders.** Add `@17:30` to any entry. At that time a card appears with **Done** and **Snooze 10 min**, plus a system notification if the tab is in the background.
 - **Tasks you can finish.** Checkboxes, strikethrough, and a done/total count on the Task stop.
 - **A roadmap, not a list.** A winding road connects the three stops, and every new entry drives along it to its stop.
-- **Private by design.** No account, no server. Everything is saved in your browser.
+- **Private by design.** No account, no server. Everything is saved in your browser, and several tabs stay in sync.
+- **Your data, your file.** Type `/export` to download your entries as a CSV.
 - **Accessible details.** Keyboard-friendly controls, visible focus states, reduced-motion support, and a dark theme that follows your system.
 - **A bold, colorful design** inspired by ClickUp, with light and dark themes.
 
@@ -89,12 +93,13 @@ Then open `index.html` (the landing page) in your browser, or go straight to `ap
 | You type | It becomes |
 | --- | --- |
 | `buy milk` | Task |
+| `recipe from grandma` | Note (the model decides) |
 | `!idea for the landing page` | Note (the `!` is removed) |
 | `https://github.com` or `www.example.com` | Link |
 | `call mom @17:30` | Task with a reminder at 17:30 (tomorrow, if 17:30 has already passed today) |
 | Text typed into a stop's own input | Goes straight to that stop, no sorting |
 
-A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:30` part is removed from the saved text.
+A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:30` part is removed from the saved text. The `@` must start a word, so `me@10:30` is left alone.
 
 ### Shortcuts and controls
 
@@ -105,6 +110,8 @@ A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:3
 | Capture into a specific stop | Click the stop, type, `Enter` (stays open for more) |
 | Close a stop's input | `Esc` |
 | Mark a task done | Tick its checkbox |
+| Fix a wrong sort | The **Move to** menu on the card |
+| Download your entries as CSV | Type `/export` in the capture bar, then `Enter` |
 | Delete an entry | The `×` on the card |
 
 ## How it works
@@ -112,8 +119,10 @@ A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:3
 ```
  type ──► classify ──► create item ──► save ──► render ──► drive to stop
             │
-            └─ rules: URL → link, "!" → note, otherwise → task
-                      (clicking a stop skips this step)
+            ├─ URL            → link   (a rule)
+            ├─ starts with !  → note   (your choice wins)
+            └─ anything else  → the model: 40% task or more → task, otherwise → note
+               (clicking a stop skips this step)
 ```
 
 Every entry is stored as a small object:
@@ -123,6 +132,8 @@ Every entry is stored as a small object:
   "id": 1760980000000.42,
   "text": "call mom",
   "type": "task",
+  "predicted": "task",
+  "source": "auto",
   "status": "todo",
   "createdAt": 1760980000000,
   "remindAt": 1761000600000,
@@ -131,14 +142,37 @@ Every entry is stored as a small object:
 ```
 
 - `type` is `task`, `note` or `link`. `status` is `todo` or `done`.
+- `predicted` is the first decision and `type` is the current one, so they differ once you move an item (which also sets `corrected: true`). `source` is `rule`, `manual` or `auto`.
 - `remindAt` is a timestamp, or `null` when there is no reminder.
 - A timer checks for due reminders every 30 seconds, and once when the page opens. `reminded` makes sure each reminder fires only once.
-- The whole list is saved to `localStorage` under the key `items` after every change.
+- The whole list is saved to `localStorage` under the key `items` after every change. If saving fails (full or blocked storage), a message tells you so.
+- When you change the list in one tab, other open tabs reload it, so they never overwrite each other.
+
+### The model
+
+Telling a task from a note is the one decision a rule can't make, so a small logistic regression does it.
+
+- **Features:** the text is lowercased and cut into pieces of 2, 3 and 4 characters. Each piece is hashed (FNV-1a) into one of 2048 slots, and each slot counts how often it was hit.
+- **Prediction:** a weighted sum of the 2048 counts plus an intercept, passed through a sigmoid, gives the chance that the text is a task.
+- **Cutoff:** 0.4 or more is a task, anything lower is a note. The value is `TASK_CUTOFF` in `script.js` and `CUTOFF` in `landing.js`, chosen from the table that `train.py` prints.
+- **Accuracy:** about 72% on task versus note, measured with cross-validation on 124 labeled examples.
+
+To retrain:
+
+```bash
+cd ml
+pip install -r requirements.txt
+python train.py          # cross-validated accuracy, the mistakes, and a cutoff table
+python export_model.py   # writes model.json, model.js and golden.js
+python -m pytest         # data checks and Python-side tests
+```
+
+Then run the Node and browser tests (see [Tests](#tests)). Training data is `ml/data/captures.csv`, with the columns `text` and `label` (`task` or `note`). To add real examples, use `/export`, review the rows, and copy them in. The export starts with a byte-order mark so Excel reads it correctly, so read it in Python with `encoding="utf-8-sig"`, and remove the `'` that is added before any text starting with `=`, `+`, `-` or `@`.
 
 ### Project structure
 
 ```
-nearline/
+Nearline/
 ├── index.html           Landing page with a live demo of the sorting
 ├── app.html             The app: capture bar, roadmap, reminders
 ├── 404.html             Page not found
@@ -146,7 +180,6 @@ nearline/
 ├── script.js            App logic: sorting, rendering, storage, reminders, export
 ├── landing.js           Live "try it" demo on the landing page
 ├── classifier.js        Featurizer and prediction, matching the Python one
-├── model.js             The trained model: 2048 weights and an intercept
 ├── test.html            Browser tests: JavaScript must match Python
 ├── favicon.svg, favicon.ico, apple-touch-icon.png
 ├── tests/
@@ -157,20 +190,24 @@ nearline/
 │   ├── data/captures.csv   Labeled examples
 │   ├── featurize.py        Text to 2048 numbers
 │   ├── train.py            Cross-validated evaluation
-│   ├── export_model.py     Fits the final model, writes model.js and golden.js
+│   ├── export_model.py     Fits the final model, writes model.json, model.js and golden.js
+│   ├── model.js            The trained model the app loads: 2048 weights and an intercept
+│   ├── model.json          The same model as JSON
+│   ├── golden.js           Python's answers for 12 tricky inputs, used by the JS tests
 │   ├── test_featurize.py   Featurizer tests
 │   ├── test_data.py        Training data checks
 │   └── requirements.txt    Python dependencies
 ├── docs/
 │   ├── cover.png
 │   └── social.png
+├── .gitignore
 ├── LICENSE
 └── README.md
 ```
 
 ### Built with
 
-HTML, CSS (custom properties, grid, `color-mix`), and plain JavaScript. It uses SVG paths, the Web Animations API, `localStorage`, and the Notification API. There are no frameworks, libraries or build tools.
+HTML, CSS (custom properties, grid, `color-mix`), and plain JavaScript. It uses SVG paths, the Web Animations API, `localStorage`, and the Notification API. There are no frameworks, libraries or build tools. The model is trained offline in Python (NumPy, pandas, scikit-learn) and ships as a plain JavaScript file.
 
 It targets current versions of Chrome, Edge, Firefox and Safari.
 
@@ -190,7 +227,7 @@ Before a retrain, run the Python tests: `test_data.py` rejects duplicate texts, 
 
 ## Privacy
 
-Nearline has no accounts, no analytics, and no server. Your entries are saved in your browser's `localStorage` on your device and are never sent anywhere. The only network request the page makes is for the font from Google Fonts.
+Nearline has no accounts, no analytics, and no server. Your entries are saved in your browser's `localStorage` on your device and are never sent anywhere, and the model runs in your browser too. `/export` saves a file to your own computer. The only network request the page makes is for the font from Google Fonts.
 
 Clearing your browser's site data for the page deletes your entries.
 
@@ -202,6 +239,9 @@ Reminders only fire while the page is open in a browser tab. Check that you used
 **I don't get system notifications.**
 Allow notifications for the site when asked. If you blocked them by accident, reset it from the lock icon in the address bar, under site settings. Do Not Disturb or Focus modes on your system can also hide notifications. The in-app reminder card appears either way.
 
+**I see a "Couldn't save" message.**
+Your browser refused to store the data: the storage is full, blocked, or you are in a private window. Type `/export` to keep a copy of your entries, then free some space or use a normal window.
+
 **My entries disappeared.**
 They are tied to one browser on one device. A different browser, a private window, or cleared site data starts empty.
 
@@ -211,9 +251,11 @@ They are tied to one browser on one device. A different browser, a private windo
 - [x] Task checkboxes and delete
 - [x] Reminders with an in-app card and system notifications
 - [x] Roadmap layout with an animated road
-- [ ] "Move to..." action to correct a wrong sort
+- [x] "Move to..." action to correct a wrong sort
+- [x] Export your entries as CSV with `/export`, to collect training data
+- [x] A small trained text classifier to tell tasks from notes
+- [ ] Retrain the model on real captures
 - [ ] Export your entries as JSON
-- [ ] A small trained text classifier to tell tasks from notes
 - [ ] Rebuild in React
 - [ ] Desktop app with Tauri: a floating, always-on-top panel, with reminders that work while the app is closed
 
@@ -224,7 +266,7 @@ Ideas and bugs are tracked in [Issues](https://github.com/wissamn19/Nearline/iss
 Contributions are welcome. For anything bigger than a small fix, please open an issue first so we can agree on the direction.
 
 1. Fork the repo and create a branch: `git checkout -b my-change`
-2. Make your change and try it in the browser
+2. Make your change, try it in the browser, and run the tests (see [Tests](#tests))
 3. Commit with a clear message, for example `fix: keep snoozed reminders after refresh`
 4. Open a pull request describing what changed and why
 
