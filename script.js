@@ -58,26 +58,8 @@ window.addEventListener('storage', function (e) {
 
 /* ---------- Export for training ---------- */
 
-// Wraps a value in quotes and doubles any quotes inside it,
-// so a comma in the text can't break the columns.
-// A cell starting with = + - @ (or a tab or return) is run as a formula by Excel and Sheets,
-// so a leading ' makes it plain text.
-function csvCell(value) {
-  let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
 function exportCsv() {
-  const lines = ['text,label,source'];
-  items
-    .filter(function (item) { return item.type !== 'link'; })   // links come from a rule, not the model
-    .forEach(function (item) {
-      lines.push([item.text, item.type, item.source || 'auto'].map(csvCell).join(','));
-    });
-
-  // The \uFEFF at the start tells Excel the file is UTF-8, so Arabic and accents survive.
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([buildCsv(items)], { type: 'text/csv;charset=utf-8' });   // a file that exists only in memory
   const url = URL.createObjectURL(blob);                              // a temporary address for that file
   const a = document.createElement('a');                              // a link nobody sees
   a.href = url;
@@ -90,28 +72,6 @@ function exportCsv() {
 
 /* ---------- Classify and create ---------- */
 
-const TASK_CUTOFF = 0.4;   // from the threshold table
-
-// Returns { type, source, text }.
-// source: 'rule' (link pattern), 'manual' (you typed !), 'auto' (the model decided)
-function classifyInput(text) {
-  if (/^(https?:\/\/|www\.)/i.test(text)) {
-    return { type: 'link', source: 'rule', text };
-  }
-  if (text.startsWith('!')) {
-    return { type: 'note', source: 'manual', text: text.slice(1).trim() };
-  }
-
-  // If the model files didn't load, fall back to the old behavior
-  if (typeof pTask !== 'function') {
-    return { type: 'task', source: 'auto', text };
-  }
-
-  const p = pTask(parseReminder(text).text || text);
-  if (!Number.isFinite(p)) return { type: 'task', source: 'auto', text };
-  return { type: p >= TASK_CUTOFF ? 'task' : 'note', source: 'auto', text };
-}
-
 // Shows where the text will land before you press Enter.
 function updatePreview() {
   const text = input.value.trim();
@@ -120,23 +80,6 @@ function updatePreview() {
   preview.textContent = 'Files as ' + type[0].toUpperCase() + type.slice(1);
   preview.style.setProperty('--c', 'var(--' + type + ')');
   preview.hidden = false;
-}
-
-// The @ must start a word, so "me@10:30" or a link with @12:00 inside it is left alone.
-function parseReminder(text) {
-  const regex = /(?:^|\s)@(\d{1,2}):(\d{2})\b/;
-  const match = text.match(regex);
-  if (!match) return { text, remindAt: null };
-
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return { text, remindAt: null };
-
-  const d = new Date();
-  d.setHours(hours, minutes, 0, 0);
-  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
-
-  return { text: text.replace(regex, ' ').replace(/\s+/g, ' ').trim(), remindAt: d.getTime() };
 }
 
 // predicted keeps the first decision, type is the current one (it changes if you move the item).
@@ -332,10 +275,12 @@ function renderItem(item, isNew) {
   del.textContent = '\u00D7';
   del.setAttribute('aria-label', 'Delete');
   del.addEventListener('click', function () {
+    const index = items.indexOf(item);
     items = items.filter(function (entry) { return entry.id !== item.id; });
     saveItems();
     li.remove();
     updateCounts();
+    offerUndo(item, index);
   });
   li.appendChild(del);
 
@@ -489,15 +434,15 @@ function showToast(item) {
   document.querySelector('#toasts').appendChild(toast);
 }
 
-// A plain message card (for example, when saving fails). It closes itself after a while.
-function showMessage(message) {
+// A small card in the corner with some buttons. It closes itself after a while.
+function showCard(titleText, message, buttons, seconds) {
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.style.setProperty('--c', 'var(--note)');
 
   const title = document.createElement('div');
   title.className = 'toast-title';
-  title.textContent = 'Heads up';
+  title.textContent = titleText;
 
   const text = document.createElement('div');
   text.className = 'toast-text';
@@ -505,13 +450,39 @@ function showMessage(message) {
 
   const actions = document.createElement('div');
   actions.className = 'toast-actions';
-  actions.appendChild(makeButton('OK', 'primary', function () { toast.remove(); }));
+  buttons.forEach(function (b) {
+    actions.appendChild(makeButton(b.label, b.className, function () {
+      toast.remove();
+      if (b.onClick) b.onClick();
+    }));
+  });
 
   toast.appendChild(title);
   toast.appendChild(text);
   toast.appendChild(actions);
   document.querySelector('#toasts').appendChild(toast);
-  setTimeout(function () { toast.remove(); }, 12000);
+  setTimeout(function () { toast.remove(); }, seconds * 1000);
+  return toast;
+}
+
+// A plain message (for example, when saving fails).
+function showMessage(message) {
+  showCard('Heads up', message, [{ label: 'OK', className: 'primary' }], 12);
+}
+
+// After a delete: bring the item back, in the same place, for a few seconds.
+function offerUndo(item, index) {
+  const shown = item.text.length > 40 ? item.text.slice(0, 40) + '\u2026' : item.text;
+  showCard('Deleted', '\u201C' + shown + '\u201D', [{
+    label: 'Undo',
+    className: 'primary',
+    onClick: function () {
+      if (items.some(function (entry) { return entry.id === item.id; })) return;   // already back
+      items.splice(Math.min(index, items.length), 0, item);
+      saveItems();
+      renderAll();
+    }
+  }], 7);
 }
 
 // The card always shows. A system notification is added when the tab is in the background.
