@@ -57,7 +57,7 @@ You can get in and back to what you were doing in a few seconds, without touchin
 - **A small trained model.** Links are caught by a rule and a leading `!` always makes a note. For everything else, a tiny model that runs in your browser decides between task and note. No server, no API.
 - **Click a stop to choose.** Each stop on the road (Task, Note, Link) opens its own input, so you can override the sorting when you want to.
 - **Fix a wrong sort in one click.** Every task and note has a **Move to** menu. Corrections are saved so they can be used to retrain the model.
-- **Reminders.** Add `@17:30` to any entry. At that time a card appears with **Done** and **Snooze 10 min**, plus a system notification if the tab is in the background.
+- **Reminders.** Add a time like `@17:30`, `@5pm` or `@in 10m` to any entry. At that time a card appears with **Done** and **Snooze 10 min**, plus a system notification if the tab is in the background.
 - **Undo for delete.** A misclick on `×` isn't final: an Undo card brings the entry back in the same place.
 - **Tasks you can finish.** Checkboxes, strikethrough, and a done/total count on the Task stop.
 - **A roadmap, not a list.** A winding road connects the three stops, and every new entry drives along it to its stop.
@@ -85,7 +85,7 @@ cd Nearline
 
 Then open `index.html` (the landing page) in your browser, or go straight to `app.html` for the app. If you use VS Code, the **Live Server** extension gives you auto-reload while you edit.
 
-**Test a reminder:** type `test @HH:MM` with a time a minute or two ahead, allow notifications when the browser asks, and keep the tab open.
+**Test a reminder:** type `test @in 1m`, allow notifications when the browser asks, and keep the tab open.
 
 ## How to use it
 
@@ -98,9 +98,20 @@ Then open `index.html` (the landing page) in your browser, or go straight to `ap
 | `!idea for the landing page` | Note (the `!` is removed) |
 | `https://github.com` or `www.example.com` | Link |
 | `call mom @17:30` | Task with a reminder at 17:30 (tomorrow, if 17:30 has already passed today) |
+| `call mom @5pm` | The same, at 5 pm |
+| `check the oven @in 10m` | A reminder 10 minutes from now |
+| `send the report @tomorrow 9am` | A reminder tomorrow at 9:00 |
 | Text typed into a stop's own input | Goes straight to that stop, no sorting |
 
-A reminder time uses 24-hour `@HH:MM` and works on any type of entry. The `@17:30` part is removed from the saved text. The `@` must start a word, so `me@10:30` is left alone.
+A reminder works on any type of entry, and the reminder part is removed from the saved text. These forms are accepted:
+
+| Form | Examples |
+| --- | --- |
+| A clock time, 24-hour or am/pm | `@17:30`, `@5pm`, `@5:30pm`, `@12am` |
+| A wait from now, up to 7 days | `@in 10m`, `@in 2h`, `@in 1h30m`, `@in 1 hour 30 minutes` |
+| A time tomorrow | `@tomorrow 9:00`, `@tomorrow 9am` |
+
+A clock time that has already passed today means tomorrow, and the card shows the day when it isn't today. The `@` must start a word, so `me@10:30` is left alone. A time that makes no sense (`@25:00`, `@13pm`, a bare `@5`) is ignored and stays in the text. If there are several, the first valid one wins.
 
 ### Shortcuts and controls
 
@@ -226,7 +237,7 @@ The model runs in two languages, so a silent mismatch would give wrong answers w
 
 The comparison uses `ml/golden.js`, which holds Python's answers for 12 tricky inputs (typos, accents, Arabic, an emoji, extra spaces). `export_model.py` rewrites it every time you retrain, so it always matches the current model. The workflow lives in `.github/workflows/tests.yml`.
 
-Before a retrain, run the Python tests: `test_data.py` rejects duplicate texts, unknown labels, and leftover `!` or `@17:30` markers.
+Before a retrain, run the Python tests: `test_data.py` rejects duplicate texts, unknown labels, and leftover `!` or reminder markers (`@17:30`, `@5pm`, `@in 10m`).
 
 ## Privacy
 
@@ -237,7 +248,7 @@ Clearing your browser's site data for the page deletes your entries.
 ## Troubleshooting
 
 **My reminder didn't fire.**
-Reminders only fire while the page is open in a browser tab. Check that you used 24-hour `@HH:MM` and that the time is in the future. If the time has already passed today, it is set for tomorrow.
+Reminders only fire while the page is open in a browser tab. Check the format (for example `@17:30`, `@5pm` or `@in 10m`) and look at the time on the card: a clock time that has already passed today is set for tomorrow. Anything that isn't a valid time, like `@25:00`, is ignored.
 
 **I don't get system notifications.**
 Allow notifications for the site when asked. If you blocked them by accident, reset it from the lock icon in the address bar, under site settings. Do Not Disturb or Focus modes on your system can also hide notifications. The in-app reminder card appears either way.
@@ -253,6 +264,7 @@ They are tied to one browser on one device. A different browser, a private windo
 - [x] Capture, auto-sort and save locally
 - [x] Task checkboxes and delete
 - [x] Reminders with an in-app card and system notifications
+- [x] Natural reminder times: `@5pm`, `@in 10m`, `@tomorrow 9am`
 - [x] Roadmap layout with an animated road
 - [x] "Move to..." action to correct a wrong sort
 - [x] Export your entries as CSV with `/export`, to collect training data
