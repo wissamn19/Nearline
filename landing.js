@@ -15,7 +15,7 @@ function decide(text) {
   if (typeof pTask !== 'function') {
     return { type: 'task', why: 'The model did not load, so everything defaults to a task.' };
   }
-  const p = pTask(text.replace(/@\d{1,2}:\d{2}/, '').trim() || text);
+  const p = pTask(text.replace(/(?:^|\s)@\d{1,2}:\d{2}\b/, ' ').replace(/\s+/g, ' ').trim() || text);
   if (!Number.isFinite(p)) return { type: 'task', why: 'The model did not load, so everything defaults to a task.' };
   const type = p >= CUTOFF ? 'task' : 'note';
   return {
