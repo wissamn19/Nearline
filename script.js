@@ -259,8 +259,7 @@ function renderItem(item, isNew) {
   if (item.remindAt !== null && !item.reminded) {
     const chip = document.createElement('div');
     chip.className = 'chip';
-    chip.textContent = new Date(item.remindAt)
-      .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    chip.textContent = formatRemindAt(item.remindAt);
     body.appendChild(chip);
   }
 
