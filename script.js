@@ -19,6 +19,7 @@ function loadItems() {
   } catch (err) {
     saved = [];
   }
+  if (!Array.isArray(saved)) saved = [];
   return saved.map(function (item) {
     return {
       ...item,
@@ -30,16 +31,41 @@ function loadItems() {
 
 let items = loadItems();
 
+let saveWarned = false;
+
+// Saving can fail (private mode, full storage, blocked storage). Tell the person once,
+// instead of letting the error break the app silently.
 function saveItems() {
-  localStorage.setItem('items', JSON.stringify(items));
+  try {
+    localStorage.setItem('items', JSON.stringify(items));
+    saveWarned = false;
+    return true;
+  } catch (err) {
+    if (!saveWarned) {
+      saveWarned = true;
+      showMessage("Couldn't save to this browser (storage is full or blocked). Type /export to keep a copy of your entries.");
+    }
+    return false;
+  }
 }
+
+// Another tab changed the list. Reload it, so this tab doesn't overwrite it later.
+window.addEventListener('storage', function (e) {
+  if (e.key !== 'items' && e.key !== null) return;   // null means storage was cleared
+  items = loadItems();
+  renderAll();
+});
 
 /* ---------- Export for training ---------- */
 
 // Wraps a value in quotes and doubles any quotes inside it,
 // so a comma in the text can't break the columns.
+// A cell starting with = + - @ (or a tab or return) is run as a formula by Excel and Sheets,
+// so a leading ' makes it plain text.
 function csvCell(value) {
-  return '"' + String(value).replace(/"/g, '""') + '"';
+  let text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
 }
 
 function exportCsv() {
@@ -50,13 +76,16 @@ function exportCsv() {
       lines.push([item.text, item.type, item.source || 'auto'].map(csvCell).join(','));
     });
 
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });   // a file that exists only in memory
+  // The \uFEFF at the start tells Excel the file is UTF-8, so Arabic and accents survive.
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);                              // a temporary address for that file
   const a = document.createElement('a');                              // a link nobody sees
   a.href = url;
   a.download = 'nearline-export.csv';                                 // "download" instead of "open"
+  document.body.appendChild(a);
   a.click();                                                          // press it from code
-  URL.revokeObjectURL(url);                                           // clean up
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);        // clean up after the download has started
 }
 
 /* ---------- Classify and create ---------- */
@@ -93,8 +122,9 @@ function updatePreview() {
   preview.hidden = false;
 }
 
+// The @ must start a word, so "me@10:30" or a link with @12:00 inside it is left alone.
 function parseReminder(text) {
-  const regex = /@(\d{1,2}):(\d{2})/;
+  const regex = /(?:^|\s)@(\d{1,2}):(\d{2})\b/;
   const match = text.match(regex);
   if (!match) return { text, remindAt: null };
 
@@ -106,7 +136,7 @@ function parseReminder(text) {
   d.setHours(hours, minutes, 0, 0);
   if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
 
-  return { text: text.replace(regex, '').trim(), remindAt: d.getTime() };
+  return { text: text.replace(regex, ' ').replace(/\s+/g, ' ').trim(), remindAt: d.getTime() };
 }
 
 // predicted keeps the first decision, type is the current one (it changes if you move the item).
@@ -353,7 +383,7 @@ function captureText(raw, forcedType) {
   saveItems();
   renderItem(item, true);
   updateCounts();
-  askPermission();
+  if (item.remindAt !== null) askPermission();   // only ask when there is a reminder to deliver
   return true;
 }
 
@@ -457,6 +487,31 @@ function showToast(item) {
   toast.appendChild(text);
   toast.appendChild(actions);
   document.querySelector('#toasts').appendChild(toast);
+}
+
+// A plain message card (for example, when saving fails). It closes itself after a while.
+function showMessage(message) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.setProperty('--c', 'var(--note)');
+
+  const title = document.createElement('div');
+  title.className = 'toast-title';
+  title.textContent = 'Heads up';
+
+  const text = document.createElement('div');
+  text.className = 'toast-text';
+  text.textContent = message;
+
+  const actions = document.createElement('div');
+  actions.className = 'toast-actions';
+  actions.appendChild(makeButton('OK', 'primary', function () { toast.remove(); }));
+
+  toast.appendChild(title);
+  toast.appendChild(text);
+  toast.appendChild(actions);
+  document.querySelector('#toasts').appendChild(toast);
+  setTimeout(function () { toast.remove(); }, 12000);
 }
 
 // The card always shows. A system notification is added when the tab is in the background.
